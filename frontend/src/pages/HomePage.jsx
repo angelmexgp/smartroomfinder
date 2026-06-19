@@ -353,7 +353,7 @@ const HomePage = () => {
     const [selectedRoom, setSelectedRoom] = useState(null);
     const [openForm, setOpenForm] = useState(false);
     const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
-    const [filters, setFilters] = useState({ minCapacity: 0, maxCapacity: 100, facilities: [] });
+    const [filters, setFilters] = useState({ minCapacity: 0, maxCapacity: 9999, facilities: [] });
 
     useEffect(() => {
         if (!user) return;
@@ -383,9 +383,19 @@ const HomePage = () => {
 
     const applyFilter = () => {
         let filtered = [...rooms];
-        filtered = filtered.filter(room =>
-            room.capacity >= filters.minCapacity && room.capacity <= filters.maxCapacity
-        );
+
+        // Filter Kapasitas: Menampilkan ruangan yang kapasitasnya >= kapasitas yang dicari user
+        filtered = filtered.filter(room => {
+            // Jika user menginput minCapacity (misal 120), cari yang kapasitas ruangannya diatas atau sama dengan 120
+            const matchMin = room.capacity >= filters.minCapacity;
+
+            // Tetap jaga batas maksimal jika memang diinput dari komponen RoomFilter
+            const matchMax = room.capacity <= (filters.maxCapacity || 9999);
+
+            return matchMin && matchMax;
+        });
+
+        // Filter Fasilitas (Tetap dipertahankan)
         if (filters.facilities.length > 0) {
             filtered = filtered.filter(room => {
                 let roomFacilities = [];
@@ -401,11 +411,12 @@ const HomePage = () => {
                 return filters.facilities.every(f => roomFacilities.includes(f));
             });
         }
+
         setFilteredRooms(filtered);
     };
 
     const handleFilter = (newFilters) => setFilters(newFilters);
-    const handleClearFilter = () => setFilters({ minCapacity: 0, maxCapacity: 100, facilities: [] });
+    const handleClearFilter = () => setFilters({ minCapacity: 0, maxCapacity: 9999, facilities: [] });
     const handleBookRoom = (room) => {
         setSelectedRoom(room);
         setOpenForm(true);
@@ -432,11 +443,11 @@ const HomePage = () => {
             }
 
             // Simpan data booking ke tabel bookings
-           const { error: insertError } = await supabase
+            const { error: insertError } = await supabase
                 .from('bookings')
                 .insert([
                     {
-                        user_id: user.id, 
+                        user_id: user.id,
                         room_id: bookingData.room_id,
                         booking_date: bookingData.booking_date,
                         start_time: bookingData.start_time,
@@ -444,7 +455,7 @@ const HomePage = () => {
                         purpose: bookingData.purpose || 'Kegiatan Kampus',
                         status: 'pending_sekre',
                         // Tambahkan baris di bawah ini untuk mengisi kolom attendee_name yang diminta database
-                        attendee_name: user.user_metadata?.full_name || user.email 
+                        attendee_name: user.user_metadata?.full_name || user.email
                     }
                 ]);
 
@@ -452,7 +463,7 @@ const HomePage = () => {
 
             setSnackbar({ open: true, message: `Booking ${selectedRoom.name} berhasil diajukan!`, severity: 'success' });
             setOpenForm(false);
-            
+
         } catch (error) {
             console.error('Gagal booking:', error);
             setSnackbar({ open: true, message: error.message || 'Gagal booking', severity: 'error' });

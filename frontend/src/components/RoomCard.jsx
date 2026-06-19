@@ -7,12 +7,30 @@ import StarIcon from '@mui/icons-material/Star';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 
 const RoomCard = ({ room, onBook }) => {
-    const facilities = typeof room.facilities === 'string' 
-        ? JSON.parse(room.facilities || '[]')
-        : room.facilities || [];
+    const getFacilities = () => {
+        if (!room.facilities) return [];
+
+        if (typeof room.facilities === 'string') {
+            // Jika formatnya valid JSON Array (diawali karakter '['), baru kita parse
+            if (room.facilities.trim().startsWith('[')) {
+                try {
+                    return JSON.parse(room.facilities);
+                } catch (e) {
+                    console.error("Gagal parse JSON fasilitas:", e);
+                }
+            }
+            // Jika format teks biasa dipisahkan koma (e.g. "AC, WIFI"), otomatis potong jadi array
+            return room.facilities.split(',').map(item => item.trim());
+        }
+
+        // Jika dari sananya sudah berbentuk array objek/string langsung balikkan nilainya
+        return Array.isArray(room.facilities) ? room.facilities : [];
+    };
+
+    const facilities = getFacilities();
 
     return (
-        <Card sx={{ 
+        <Card sx={{
             borderRadius: 4,
             overflow: 'hidden',
             height: '100%',
@@ -32,7 +50,7 @@ const RoomCard = ({ room, onBook }) => {
                     height="220"
                     image={room.image_url || 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=500&h=350&fit=crop'}
                     alt={room.name}
-                    sx={{ 
+                    sx={{
                         objectFit: 'cover',
                         transition: 'transform 0.5s ease',
                         '&:hover': {
@@ -55,18 +73,18 @@ const RoomCard = ({ room, onBook }) => {
                     </Typography>
                 </Box>
             </Box>
-            
+
             <CardContent sx={{ p: 3, flexGrow: 1 }}>
                 <Typography variant="h6" fontWeight={700} sx={{ color: '#1a1a2e', mb: 1 }}>
                     {room.name}
                 </Typography>
-                
+
                 <Box sx={{ display: 'flex', gap: 0.3, mb: 2 }}>
-                    {[1,2,3,4,5].map((star) => (
+                    {[1, 2, 3, 4, 5].map((star) => (
                         <StarIcon key={star} sx={{ fontSize: 16, color: '#FFB800' }} />
                     ))}
                 </Box>
-                
+
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.8, mb: 2 }}>
                     {facilities.slice(0, 4).map((facility, index) => (
                         <Chip
@@ -74,7 +92,7 @@ const RoomCard = ({ room, onBook }) => {
                             label={facility}
                             size="small"
                             icon={<CheckCircleOutlineOutlinedIcon sx={{ fontSize: 14 }} />}
-                            sx={{ 
+                            sx={{
                                 fontSize: '0.7rem',
                                 bgcolor: '#f0f2f5',
                                 color: '#555',
@@ -83,9 +101,9 @@ const RoomCard = ({ room, onBook }) => {
                         />
                     ))}
                     {facilities.length > 4 && (
-                        <Chip 
-                            label={`+${facilities.length - 4}`} 
-                            size="small" 
+                        <Chip
+                            label={`+${facilities.length - 4}`}
+                            size="small"
                             variant="outlined"
                             sx={{ borderColor: '#ddd', color: '#888' }}
                         />
